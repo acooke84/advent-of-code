@@ -1,5 +1,3 @@
-from collections import defaultdict
-
 def part1(input_file: str = "./inputs/day1.txt") -> str:
     dial = 50
     passcode = 0
