@@ -1,96 +1,79 @@
-from collections import defaultdict
-from typing import NamedTuple, Collection
 import math
+from typing import NamedTuple
 
-class Point(NamedTuple):
-    x: int
-    y: int
-    z: int
+Point = tuple[int, int, int]
 
-    def __sub__(self, other):
-        return Point(self.x - other.x, self.y - other.y, self.z - other.z)
+class Subgraph(NamedTuple):
+    parent: Point
+    graph: set[Point]
 
-class Edge:
-    def __init__(self, p1: Point, p2: Point):
-        self.p1 = p1
-        self.p2 = p2
+def compute_distance(p1: Point, p2: Point):
+    x_diff = abs(p1[0] - p2[0])
+    y_diff = abs(p1[1] - p2[1])
+    z_diff = abs(p1[2] - p2[2])
 
-    def __eq__(self, other):
-        if not isinstance(other, Edge):
-            return False
-
-        return (other.p1 == self.p1 and other.p2 == self.p2) or (other.p2 == self.p1 and other.p1 == self.p2)
-
-    def __hash__(self) -> int:
-        return hash(frozenset([self.p1, self.p2]))
-
-class SpatialGraph:
-    def __init__(self):
-        self.points: set[Point] = set([])
-        self.edges: dict[Edge, float] = {}
-        self.dist_index: dict[float, list[Edge]] = defaultdict(list) 
-
-    def add(self, point: Point):
-        for other in self.points:
-            dif = point - other
-            dist = math.sqrt(dif.x * dif.x + dif.y * dif.y + dif.z * dif.z)
-            edge = Edge(point, other)
-            self.edges[edge] = dist
-            self.dist_index[dist].append(edge)
-        self.points.add(point)
-
-    def add_all(self, points: Collection[Point]):
-        for point in points:
-            self.add(point)
-
-    def has_edge(self, edge: Edge) -> bool:
-        return edge in self.edges.keys()
-
-    def has_point(self, point: Point) -> bool:
-        return point in self.points
+    return math.sqrt(x_diff * x_diff + y_diff * y_diff + z_diff * z_diff)
 
 def part1(input_file: str = "./inputs/day8.txt") -> str:
     with open(input_file) as input:
-        graph = SpatialGraph()
-        subgraphs: list[SpatialGraph] = []
-        lines = input.readlines()
-        max_joins = len(lines)
-        for line in lines:
-            (x, y, z) = line.split(',')
-            graph.add(Point(int(x), int(y), int(z)))
-        
-        sorted_dists = graph.dist_index.keys()
-        sorted(sorted_dists, reverse=True)
-        joins = 0
-        for dist in sorted_dists:
-            print(dist)
-            if joins >= max_joins:
-                break
-            edges_to_join = graph.dist_index[dist]
-            for edge in edges_to_join:
-                if joins >= max_joins:
-                    break
-                found = False
-                for subgraph in subgraphs:
-                    has_p1 = subgraph.has_point(edge.p1)
-                    has_p2 = subgraph.has_point(edge.p2)
-                    if has_p1 and not has_p2:
-                        found = True
-                        subgraph.add(edge.p1)
-                        break
-                    elif has_p2 and not has_p1:
-                        found = True
-                        subgraph.add(edge.p2)
-                        break
-                if not found:
-                    subgraph = SpatialGraph()
-                    subgraph.add_all([edge.p1, edge.p2])
-                    subgraphs.append(subgraph)
+        points: set[Point] = set([])
+        distances: dict[float, tuple[Point, Point]] = {}
+        subgraphs: dict[Point, Subgraph] = {}
 
-        counts = [len(subgraph.points) for subgraph in subgraphs]
-        sorted(counts, reverse=True)
-        print(counts[:3])
-        return str(counts[0] * counts[1] * counts[2])
+        lines = input.readlines()
+        for line in lines:
+            point: Point = tuple(int(p) for p in line.split(','))
+            for other in points:
+                distances[compute_distance(point, other)] = (point, other)
+            points.add(point)
+            subgraphs[point] = Subgraph(point, set([point]))
+            
+        ordered_distances = sorted(list(distances.keys()))
+        connections_made = 0
+        i = 0
+        while connections_made < 1000:
+            to_join = distances[ordered_distances[i]]
+            first_graph = subgraphs[to_join[0]].graph
+            second_graph = subgraphs[to_join[1]].graph
+            merged_graph = first_graph.union(second_graph)
+            for point in merged_graph:
+                subgraphs[point] = Subgraph(to_join[0], merged_graph)
+            connections_made += 1
+            i += 1
         
+        filtered_subgraphs = { s.parent: s.graph for s in subgraphs.values() }
+        sorted_subgraphs = sorted(filtered_subgraphs.values(), key=lambda l: len(l), reverse=True)
+        return len(sorted_subgraphs[0]) * len(sorted_subgraphs[1]) * len(sorted_subgraphs[2])
+
+def part2(input_file: str = "./inputs/day8.txt") -> str:
+    with open(input_file) as input:
+        points: set[Point] = set([])
+        distances: dict[float, tuple[Point, Point]] = {}
+        subgraphs: dict[Point, Subgraph] = {}
+
+        lines = input.readlines()
+        for line in lines:
+            point: Point = tuple(int(p) for p in line.split(','))
+            for other in points:
+                distances[compute_distance(point, other)] = (point, other)
+            points.add(point)
+            subgraphs[point] = Subgraph(point, set([point]))
+            
+        ordered_distances = sorted(list(distances.keys()))
+        all_connected = False
+        last_pair = None
+        i = 0
+        while not all_connected:
+            last_pair = distances[ordered_distances[i]]
+            first_graph = subgraphs[last_pair[0]].graph
+            second_graph = subgraphs[last_pair[1]].graph
+            merged_graph = first_graph.union(second_graph)
+            all_connected = len(merged_graph) == len(lines)
+            for point in merged_graph:
+                subgraphs[point] = Subgraph(last_pair[0], merged_graph)
+            i += 1
+        
+        return last_pair[0][0] * last_pair[1][0]
 
 print(part1())
+print(part2())
