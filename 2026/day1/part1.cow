@@ -1,0 +1,412 @@
+|  cell | use case            |
+| ----- | ------------------- |
+|    -3 | third count         |
+|    -2 | second count        |
+|    -1 | first flag          |
+|     0 | maximum count       |
+|     1 | maximum value       |
+|     2 | second max count    |
+|     3 | second max value    |
+|     4 | third max count     |
+|     5 | third max value     |
+|     6 | potential max count |
+|     7 | potential max value |
+|     8 | current max scratch |
+|     9 | temp max scratch    |
+|    10 |                     |
+|    11 | home zero           |
+|    12 |                     |
+|    13 |                     |
+| 2n+14 | count of value n    |
+
+oom MMM OOO                            read first integer to register, zero first bit
+moO moO moO moO moO moO moO MMM MMM    set cell 7 to first integer value
+moO moO moO moO moO moO MMM            load value to cell 13
+
+MOO
+  MOO
+    MOo MMM                            decrement and copy into register
+    OOO MoO                            leave breadcrumb
+    moO moO MMM                        step right
+  moo
+
+  moO MoO MMM mOo                      incrememt count of value by one and save to register
+  mOo mOo
+
+  MOO                                  step back to original position
+    OOO mOo mOo
+  moo                                  we are now at cell 11
+
+  mOo mOo mOo mOo mOo OOO MMM          load potential_max_count into cell 6
+  moO moO moO moO moO                  return to cell 11
+
+  -----
+  IF THIRD_VALUE == POTENTIAL_VALUE, THIRD_COUNT++
+
+  mOo mOo mOo mOo MMM                  go to cell 7, load potential_max_value into register
+  moO moO MMM                          go to cell 9, load potential_max_value into cell
+
+  mOo mOo mOo mOo MMM                  go to cell 5, load third_max_value into register
+  moO moO moO MMM                      go to cell 8, load third_max_value into cell
+  
+  MOO MOo moO MOo mOo moo moO          cell 9 = potential_max_count - third_max_count
+
+  moO MoO mOo                          cell 10 = 1, back to cell 9
+  MOO                                  if cell 9 != cell 10
+    OOO moO OOO mOo                    clear cell 9, clear cell 10
+  moo
+  moO                                  go to cell 10
+  MOO                                  if cell 9 == cell 10
+    mOo mOo mOo MMM                    go to cell 7, load potential_max_value to register
+    mOo mOo MMM                        go to cell 5, override third_max_value with potential_max_value
+    moO MMM                            go to cell 6, load potential_max_count to register
+    mOo mOo MMM                        go to cell 4, override third_max_count with potential_max_count
+    mOo mOo mOo mOo mOo OOO MoO        cell -1 = 1
+
+    moO moO moO moO moO moO moO moO 
+        moO moO moO OOO                go to cell 10, clear
+
+    OOO mOo OOO mOo OOO                  clear cells 10, 9, 8
+    moO moO moO                          return to cell 11
+
+    -----
+    NOW COMPARE THIRD_MAX AND SECOND_MAX
+
+    mOo mOo mOo mOo mOo mOo mOo MMM      go to cell 4, load third_max_count into register
+    moO moO moO moO moO MMM              go to cell 9, load third_max_count into cell
+
+    mOo mOo mOo mOo mOo mOo mOo MMM      go to cell 2, load second_max_count into register
+    moO moO moO moO moO moO MMM          go to cell 8, load third_max_count into cell
+
+    MOO MOo moO MOo mOo moo              cell 9 = potential_max_count - third_max_count
+    moO MOo                              cell 9 = potential_max_count - third_max_count - 1
+
+    moO MoO mOo                          cell 10 = 1, back to cell 9
+    MOO                                  if cell 9 != cell 10 + 1
+      OOO moO OOO mOo                    clear cell 9, clear cell 10
+    moo
+    moO                                  go to cell 10
+    MOO                                  swap third with second
+      mOo mOo mOo mOo mOo MMM            go to cell 5, load third_max_value to register
+      moO moO MMM                        cell 7 = third_max_value
+      mOo mOo mOo mOo MMM                go to cell 3, load second_max_value to register
+      moO moO MMM                        cell 5 = second_max_value
+      moO moO MMM                        go to cell 7, load third_max_value to register
+      mOo mOo mOo mOo MMM                cell 3 = third_max_value
+
+      moO MMM                            go to cell 4, load third_max_count to register
+      moO moO MMM                        cell 6 = third_max_count
+      mOo mOo mOo mOo MMM                go to cell 2, load second_max_count to register
+      moO moO MMM                        cell 4 = second_max_count
+      moO moO MMM                        go to cell 6, load third_max_count to register
+      mOo mOo mOo mOo MMM                go to cell 2, override second_max_count with third_max_count
+
+      moO moO moO moO moO moO moO 
+          moO OOO                        go to cell 10, clear
+    moo
+
+    OOO mOo OOO mOo OOO                  clear cells 10, 9, 8
+    moO moO moO                          return to cell 11
+
+    -----
+    NOW COMPARE SECOND_MAX AND FIRST_MAX
+
+    mOo mOo mOo mOo mOo mOo mOo 
+        mOo mOo MMM                      go to cell 2, load third_max_count into register
+    moO moO moO moO moO moO moO MMM      go to cell 9, load third_max_count into cell
+
+    mOo mOo mOo mOo mOo mOo mOo 
+        mOo mOo MMM                      go to cell 0, load second_max_count into register
+    moO moO moO moO moO moO moO moO MMM  go to cell 8, load third_max_count into cell
+
+    MOO MOo moO MOo mOo moo              cell 9 = potential_max_count - third_max_count
+    moO MOo                              cell 9 = potential_max_count - third_max_count - 1
+
+    moO MoO mOo                          cell 10 = 1, back to cell 9
+    MOO                                  if cell 9 != cell 10 + 1
+      OOO moO OOO mOo                    clear cell 9, clear cell 10
+    moo
+    moO                                  go to cell 10
+    MOO                                  swap second with first
+      mOo mOo mOo mOo mOo mOo mOo MMM    go to cell 3, load second_max_value to register
+      moO moO moO moO MMM                cell 7 = second_max_value
+      mOo mOo mOo mOo mOo mOo MMM        go to cell 1, load first_max_value to register
+      moO moO MMM                        cell 3 = first_max_value
+      moO moO moO moO MMM                go to cell 7, load second_max_value to register
+      mOo mOo mOo mOo mOo mOo MMM        cell 1 = second_max_value
+
+      moO MMM                            go to cell 2, load second_max_count to register
+      moO moO moO moO MMM                cell 6 = second_max_count
+      mOo mOo mOo mOo mOo mOo MMM        go to cell 0, load first_max_count to register
+      moO moO MMM                        cell 2 = second_max_count
+      moO moO moO moO MMM                go to cell 6, load third_max_count to register
+      mOo mOo mOo mOo mOo mOo MMM        go to cell 0, override second_max_count with third_max_count
+
+      moO moO moO moO moO moO moO 
+          moO moO moO OOO                go to cell 10, clear
+    moo
+
+    OOO mOo OOO mOo OOO                  clear cells 10, 9, 8
+    moO moO                              return to cell 10
+
+    -----
+  moo
+
+  OOO mOo OOO mOo OOO                  clear cells 10, 9, 8
+  moO moO moO                          return to cell 11
+
+  -----
+  IF SECOND_VALUE == POTENTIAL_VALUE, SECOND_COUNT++
+
+  mOo mOo mOo mOo MMM                  go to cell 7, load potential_max_value into register
+  moO moO MMM                          go to cell 9, load potential_max_value into cell
+
+  mOo mOo mOo mOo mOo mOo MMM          go to cell 3, load second_max_value into register
+  moO moO moO moO moO MMM              go to cell 8, load second_max_value into cell
+  
+  MOO MOo moO MOo mOo moo moO          cell 9 = potential_max_count - second_max_count
+
+  moO MoO mOo                          cell 10 = 1, back to cell 9
+  MOO                                  if cell 9 != cell 10
+    OOO moO OOO mOo                    clear cell 9, clear cell 10
+  moo
+  moO                                  go to cell 10
+  MOO                                  if cell 9 == cell 10
+    mOo mOo mOo MMM                    go to cell 7, load potential_max_value to register
+    mOo mOo mOo mOo MMM                go to cell 3, override second_max_value with potential_max_value
+    moO moO moO MMM                    go to cell 6, load potential_max_count to register
+    mOo mOo mOo mOo MMM                go to cell 2, override second_max_count with potential_max_count
+    mOo mOo mOo OOO MoO                cell -1 = 1
+
+    moO moO moO moO moO moO moO 
+        moO moO moO moO OOO            go to cell 10, clear
+
+    OOO mOo OOO mOo OOO                  clear cells 10, 9, 8
+    moO moO moO                          return to cell 11
+
+    -----
+    NOW COMPARE SECOND_MAX AND FIRST_MAX
+
+    mOo mOo mOo mOo mOo mOo mOo 
+        mOo mOo MMM                      go to cell 2, load third_max_count into register
+    moO moO moO moO moO moO moO MMM      go to cell 9, load third_max_count into cell
+
+    mOo mOo mOo mOo mOo mOo mOo 
+        mOo mOo MMM                      go to cell 0, load second_max_count into register
+    moO moO moO moO moO moO moO moO MMM  go to cell 8, load third_max_count into cell
+
+    MOO MOo moO MOo mOo moo              cell 9 = potential_max_count - third_max_count
+    moO MOo                              cell 9 = potential_max_count - third_max_count - 1
+
+    moO MoO mOo                          cell 10 = 1, back to cell 9
+    MOO                                  if cell 9 != cell 10 + 1
+      OOO moO OOO mOo                    clear cell 9, clear cell 10
+    moo
+    moO                                  go to cell 10
+    MOO                                  swap second with first
+      mOo mOo mOo mOo mOo mOo mOo MMM    go to cell 3, load second_max_value to register
+      moO moO moO moO MMM                cell 7 = second_max_value
+      mOo mOo mOo mOo mOo mOo MMM        go to cell 1, load first_max_value to register
+      moO moO MMM                        cell 3 = first_max_value
+      moO moO moO moO MMM                go to cell 7, load second_max_value to register
+      mOo mOo mOo mOo mOo mOo MMM        cell 1 = second_max_value
+
+      moO MMM                            go to cell 2, load second_max_count to register
+      moO moO moO moO MMM                cell 6 = second_max_count
+      mOo mOo mOo mOo mOo mOo MMM        go to cell 0, load first_max_count to register
+      moO moO MMM                        cell 2 = second_max_count
+      moO moO moO moO MMM                go to cell 6, load third_max_count to register
+      mOo mOo mOo mOo mOo mOo MMM        go to cell 0, override second_max_count with third_max_count
+
+      moO moO moO moO moO moO moO 
+          moO moO moO OOO                go to cell 10, clear
+    moo
+
+    OOO mOo OOO mOo OOO                  clear cells 10, 9, 8
+    moO moO                              return to cell 10
+
+    -----
+  moo
+
+  OOO mOo OOO mOo OOO                  clear cells 10, 9, 8
+  moO moO moO                          return to cell 11
+
+  -----
+  IF FIRST_VALUE == POTENTIAL_VALUE, THIRD_COUNT++
+
+  mOo mOo mOo mOo MMM                  go to cell 7, load potential_max_value into register
+  moO moO MMM                          go to cell 9, load potential_max_value into cell
+
+  mOo mOo mOo mOo mOo mOo mOo mOo MMM  go to cell 1, load second_max_value into register
+  moO moO moO moO moO moO moO MMM      go to cell 8, load second_max_value into cell
+  
+  MOO MOo moO MOo mOo moo moO          cell 9 = potential_max_count - first_max_count
+
+  moO MoO mOo                          cell 10 = 1, back to cell 9
+  MOO                                  if cell 9 != cell 10
+    OOO moO OOO mOo                    clear cell 9, clear cell 10
+  moo
+  moO                                  go to cell 10
+  MOO                                  if cell 9 == cell 10
+    mOo mOo mOo MMM                    go to cell 7, load potential_max_value to register
+    mOo mOo mOo mOo mOo mOo MMM        go to cell 1, override first_max_value with potential_max_value
+    moO moO moO moO moO MMM            go to cell 6, load potential_max_count to register
+    mOo mOo mOo mOo mOo mOo MMM        go to cell 0, override first_max_count with potential_max_count
+    mOo OOO MoO                        cell -1 = 1
+
+    moO moO moO moO moO moO moO 
+        moO moO moO moO OOO                go to cell 10, clear
+  moo
+
+  OOO mOo OOO mOo OOO                  clear cells 10, 9, 8
+  moO moO moO                          return to cell 11
+
+  -----
+  IF POTENTIAL_VALUE = FIRST/SECOND/THIRD_VALUE, CONTINUE ON
+
+  mOo mOo mOo mOo mOo mOo mOo mOo 
+      mOo mOo mOo mOo                  go to cell -1
+
+  mOo OOO MoO moO                      set cell -2 = 1, return to cell -1
+  MOO                                  if potential_max_value == first/second/third_max_value
+    mOo OOO moO OOO                    set cell -2 = 0, set cell -1 = 0
+  moo
+  mOo                                  go to cell -2
+  MOO                                  if potential_max_value != first/second/third_max_value
+    moO moO moO moO moO moO moO 
+        moO moO moO moO moO moO        go to cell 11
+
+    -----
+    IF POTENTIAL_COUNT > THIRD_COUNT, THIRD_VALUE = POTENTIAL_VALUE
+
+    mOo mOo mOo mOo mOo MMM              go to cell 6, load potential_max_count into register
+    moO moO moO MMM                      go to cell 9, load potential_max_count into cell
+
+    mOo mOo mOo mOo mOo MMM              go to cell 4, load third_max_count into register
+    moO moO moO moO MMM                  go to cell 8, load third_max_count into cell
+
+    MOO MOo moO MOo mOo moo              cell 9 = potential_max_count - third_max_count
+    moO MOo                              cell 9 = potential_max_count - third_max_count - 1
+
+    moO MoO mOo                          cell 10 = 1, back to cell 9
+    MOO                                  if cell 9 != cell 10 + 1
+      OOO moO OOO mOo                    clear cell 9, clear cell 10
+    moo
+    moO                                  go to cell 10
+    MOO                                  replace third with potential
+      mOo mOo mOo MMM                    go to cell 7, load potential_max_value to register
+      mOo mOo MMM                        go to cell 5, override third_max_value with potential_max_value
+      moO MMM                            go to cell 6, load potential_max_count to register
+      mOo mOo MMM                        go to cell 4, override third_max_count with potential_max_count
+      moO moO moO moO moO moO OOO        go to cell 10, clear
+    moo
+
+    OOO mOo OOO mOo OOO                  clear cells 10, 9, 8
+    moO moO moO                          return to cell 11
+
+    -----
+    NOW COMPARE THIRD_MAX AND SECOND_MAX
+
+    mOo mOo mOo mOo mOo mOo mOo MMM      go to cell 4, load third_max_count into register
+    moO moO moO moO moO MMM              go to cell 9, load third_max_count into cell
+
+    mOo mOo mOo mOo mOo mOo mOo MMM      go to cell 2, load second_max_count into register
+    moO moO moO moO moO moO MMM          go to cell 8, load third_max_count into cell
+
+    MOO MOo moO MOo mOo moo              cell 9 = potential_max_count - third_max_count
+    moO MOo                              cell 9 = potential_max_count - third_max_count - 1
+
+    moO MoO mOo                          cell 10 = 1, back to cell 9
+    MOO                                  if cell 9 != cell 10 + 1
+      OOO moO OOO mOo                    clear cell 9, clear cell 10
+    moo
+    moO                                  go to cell 10
+    MOO                                  swap third with second
+      mOo mOo mOo mOo mOo MMM            go to cell 5, load third_max_value to register
+      moO moO MMM                        cell 7 = third_max_value
+      mOo mOo mOo mOo MMM                go to cell 3, load second_max_value to register
+      moO moO MMM                        cell 5 = second_max_value
+      moO moO MMM                        go to cell 7, load third_max_value to register
+      mOo mOo mOo mOo MMM                cell 3 = third_max_value
+
+      moO MMM                            go to cell 4, load third_max_count to register
+      moO moO MMM                        cell 6 = third_max_count
+      mOo mOo mOo mOo MMM                go to cell 2, load second_max_count to register
+      moO moO MMM                        cell 4 = second_max_count
+      moO moO MMM                        go to cell 6, load third_max_count to register
+      mOo mOo mOo mOo MMM                go to cell 2, override second_max_count with third_max_count
+
+      moO moO moO moO moO moO moO 
+          moO OOO                        go to cell 10, clear
+    moo
+
+    OOO mOo OOO mOo OOO                  clear cells 10, 9, 8
+    moO moO moO                          return to cell 11
+
+    -----
+    NOW COMPARE SECOND_MAX AND FIRST_MAX
+
+    mOo mOo mOo mOo mOo mOo mOo 
+        mOo mOo MMM                      go to cell 2, load third_max_count into register
+    moO moO moO moO moO moO moO MMM      go to cell 9, load third_max_count into cell
+
+    mOo mOo mOo mOo mOo mOo mOo 
+        mOo mOo MMM                      go to cell 0, load second_max_count into register
+    moO moO moO moO moO moO moO moO MMM  go to cell 8, load third_max_count into cell
+
+    MOO MOo moO MOo mOo moo              cell 9 = potential_max_count - third_max_count
+    moO MOo                              cell 9 = potential_max_count - third_max_count - 1
+
+    moO MoO mOo                          cell 10 = 1, back to cell 9
+    MOO                                  if cell 9 != cell 10 + 1
+      OOO moO OOO mOo                    clear cell 9, clear cell 10
+    moo
+    moO                                  go to cell 10
+    MOO                                  swap second with first
+      mOo mOo mOo mOo mOo mOo mOo MMM    go to cell 3, load second_max_value to register
+      moO moO moO moO MMM                cell 7 = second_max_value
+      mOo mOo mOo mOo mOo mOo MMM        go to cell 1, load first_max_value to register
+      moO moO MMM                        cell 3 = first_max_value
+      moO moO moO moO MMM                go to cell 7, load second_max_value to register
+      mOo mOo mOo mOo mOo mOo MMM        cell 1 = second_max_value
+
+      moO MMM                            go to cell 2, load second_max_count to register
+      moO moO moO moO MMM                cell 6 = second_max_count
+      mOo mOo mOo mOo mOo mOo MMM        go to cell 0, load first_max_count to register
+      moO moO MMM                        cell 2 = second_max_count
+      moO moO moO moO MMM                go to cell 6, load third_max_count to register
+      mOo mOo mOo mOo mOo mOo MMM        go to cell 0, override second_max_count with third_max_count
+
+      moO moO moO moO moO moO moO 
+          moO moO moO OOO                go to cell 10, clear
+    moo
+
+    OOO mOo OOO mOo OOO                  clear cells 10, 9, 8
+    moO moO moO                          return to cell 11
+
+    -----
+
+    mOo mOo mOo mOo mOo mOo mOo mOo 
+        mOo mOo mOo mOo mOo OOO        go to cell -2, clear
+
+  moo                                  !! NEED TO BE AT CELL=-2 WHEN LEAVING IF BLOCK
+
+  OOO moO OOO moO                      clear cells -2, -1, return to cell 0
+  moO moO moO moO moO moO moO moO 
+      moO moO moO                      return to cell 11
+  OOO mOo OOO mOo OOO mOo OOO 
+      mOo OOO mOo OOO                  clear cells 11, 10, 9, 8, 7, 6
+
+  moO oom MMM                          go to cell 7, read next potential value
+  moO moO moO moO moO moO MMM          load next potential value to cell 13
+moo
+
+mOo mOo mOo mOo mOo mOo mOo mOo 
+    mOo mOo mOo mOo mOo                go to cell 0
+
+OOM moO OOM moO                        print first_max
+OOM moO OOM moO                        print second_max
+OOM moO OOM moO                        print third_max
+
+
+
